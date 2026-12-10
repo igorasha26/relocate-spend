@@ -4,9 +4,11 @@ import { UpdateBanner, WhatsNew } from '@/features/app-update';
 import { AuthPromptAuto, useAuthPromptHandled } from '@/features/auth-prompt';
 import { InstallPromptAuto } from '@/features/install-prompt';
 import { OnboardingAuto, useOnboardingDone } from '@/features/onboarding';
+import { PartnerOfferAuto, usePartnerOfferPending } from '@/features/partner-offer';
 import { analytics } from '@/shared/analytics';
 import { useFeature } from '@/shared/config/features';
 import { routes } from '@/shared/config/routes';
+import { useAppState } from '@/store';
 import { ErrorBoundary } from '../ErrorBoundary';
 import styles from './AppLayout.module.css';
 import { lazyPage } from './lazyPage';
@@ -28,9 +30,10 @@ const ResetPasswordPage = lazyPage(() => import('@/pages/auth').then((m) => m.Re
 const PrivacyPage = lazyPage(() => import('@/pages/privacy').then((m) => m.PrivacyPage));
 const CreateGroupPage = lazyPage(() => import('@/pages/groups').then((m) => m.CreateGroupPage));
 const GroupPage = lazyPage(() => import('@/pages/groups').then((m) => m.GroupPage));
+const InvitePartnerPage = lazyPage(() => import('@/pages/groups').then((m) => m.InvitePartnerPage));
 
 /** Экраны без таб-бара (полноэкранные сценарии). */
-const FULLSCREEN: string[] = [routes.scan, routes.login, routes.signup, routes.resetPassword, routes.privacy, routes.groupNew];
+const FULLSCREEN: string[] = [routes.scan, routes.login, routes.signup, routes.resetPassword, routes.privacy, routes.groupNew, routes.partner];
 
 /** Имя экрана для аналитики: id расходов не отправляем. */
 const screenName = (pathname: string) =>
@@ -41,8 +44,12 @@ export function AppLayout() {
   const showTabBar = !FULLSCREEN.includes(pathname);
   const onboardingDone = useOnboardingDone();
   const authPromptHandled = useAuthPromptHandled();
-  // Окна по очереди: обучение → предложение аккаунта → «На главный экран» / «Что нового»
+  const partnerOfferPending = usePartnerOfferPending();
+  const { expenses } = useAppState();
+  // Окна по очереди: обучение → предложение аккаунта → «Ведёте бюджет вдвоём?» (после регистрации)
+  // → «На главный экран» (только когда записана первая трата) → «Что нового»
   const calm = showTabBar && onboardingDone;
+  const afterPrompts = calm && authPromptHandled && !partnerOfferPending;
   const qrScan = useFeature('qrScan');
   const pro = useFeature('pro');
 
@@ -75,6 +82,7 @@ export function AppLayout() {
                 <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
                 <Route path={routes.privacy} element={<PrivacyPage />} />
                 <Route path={routes.groupNew} element={<CreateGroupPage />} />
+                <Route path={routes.partner} element={<InvitePartnerPage />} />
                 <Route path="/groups/:id" element={<GroupPage />} />
                 <Route path="*" element={<Navigate to={routes.home} replace />} />
               </Routes>
@@ -86,8 +94,9 @@ export function AppLayout() {
       <UpdateBanner />
       <OnboardingAuto />
       <AuthPromptAuto enabled={calm} />
-      <InstallPromptAuto enabled={calm && authPromptHandled} />
-      <WhatsNew enabled={calm && authPromptHandled} />
+      <PartnerOfferAuto enabled={calm && authPromptHandled} />
+      <InstallPromptAuto enabled={afterPrompts && expenses.length > 0} />
+      <WhatsNew enabled={afterPrompts} />
     </div>
   );
 }
