@@ -168,3 +168,8 @@ button:not(:disabled):active {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Номер сборки стилей: меняется, чтобы браузеры и Cloudflare взяли свежий файл. Ни на что не влияет. */
+:root {
+  --styles-build: 2;
+}
