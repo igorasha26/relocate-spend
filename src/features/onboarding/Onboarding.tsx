@@ -67,7 +67,7 @@ export function Onboarding({ open, onClose }: Props) {
         className={styles.panel}
       >
         <header className={styles.top}>
-          {index === 0 ? <span className={styles.beta}>{t('onboarding.beta')}</span> : <span />}
+          <span />
           {!last && (
             <button type="button" className={styles.skip} onClick={skip}>
               {t('onboarding.skip')}

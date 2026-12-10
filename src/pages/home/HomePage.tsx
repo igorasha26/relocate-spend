@@ -143,7 +143,29 @@ export function HomePage() {
 
       <PeriodNavigator period={period} onChange={setPeriod} />
 
-      {inPeriod.length === 0 ? (
+      {allExpenses.length === 0 ? (
+        /* ---------- Самый первый запуск: трат ещё нет совсем — сначала кнопка, потом пустой график ---------- */
+        <>
+          <EmptyState
+            icon="plusCircle"
+            title={t('home.firstTitle')}
+            text={t('home.firstText')}
+            actions={<Button onClick={() => navigate(routes.add)}>{t('home.addFirst')}</Button>}
+          />
+          <SpendingOverview
+            period={period}
+            previous={previous}
+            allExpenses={expenses}
+            expenses={inPeriod}
+            previousExpenses={inPrevious}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            onShowCategory={(id) => setFilters({ ...EMPTY_FILTERS, categoryIds: [id] })}
+            onPeriodShift={(dir) => setPeriod(shiftPeriod(period, dir))}
+            canGoNext={!isFuture(shiftPeriod(period, 1))}
+          />
+        </>
+      ) : inPeriod.length === 0 ? (
         /* ---------- 11 · Нет расходов ---------- */
         <>
           <SpendingOverview

@@ -39,7 +39,9 @@ if (seen === null) {
   } catch {
     /* нет хранилища */
   }
-  seen = new Set(existingUser ? [] : RELEASES.filter(applicable).map((r) => r.id));
+  // Все уже вышедшие новинки, включая те, что пока выключены флагом: флаги из базы приходят позже,
+  // и без этого новичок сразу после обучения увидел бы «Что нового» про только что включённую функцию.
+  seen = new Set(existingUser ? [] : RELEASES.map((r) => r.id));
   writeSeen(seen);
 }
 

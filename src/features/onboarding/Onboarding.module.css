@@ -37,15 +37,6 @@
   padding: 0 var(--space-page);
 }
 
-.beta {
-  padding: 5px 10px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
-  color: var(--accent-text);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .skip {
   padding: 6px 2px;
   font-size: 15px;
