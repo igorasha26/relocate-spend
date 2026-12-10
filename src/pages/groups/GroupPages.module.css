@@ -79,3 +79,29 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* ---------- «Общий бюджет»: приглашение партнёра ---------- */
+.error {
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 8px 8px;
+  text-align: center;
+}
+
+.sentIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--surface-2);
+  color: var(--accent-text);
+}

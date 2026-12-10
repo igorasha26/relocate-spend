@@ -9,8 +9,9 @@ interface Props {
   onSkip: () => void;
 }
 
-const BENEFITS: { icon: IconName; key: 'auth.promptB1' | 'auth.promptB2' | 'auth.promptB3' }[] = [
+const BENEFITS: { icon: IconName; key: 'auth.promptB1' | 'auth.promptB2' | 'auth.promptB3' | 'auth.promptB4' }[] = [
   { icon: 'cloud', key: 'auth.promptB1' },
+  { icon: 'users', key: 'auth.promptB4' },
   { icon: 'smartphone', key: 'auth.promptB2' },
   { icon: 'upload', key: 'auth.promptB3' },
 ];
