@@ -20,7 +20,7 @@ export const PRIVACY: Record<Language, PrivacySection[]> = {
     {
       title: 'Коротко',
       text: [
-        'RelocateSpend — приложение для учёта личных расходов, сейчас в бета-версии. Мы собираем минимум данных, не показываем рекламу и не продаём информацию о вас.',
+        'RelocateSpend — приложение для учёта личных расходов. Мы собираем минимум данных, не показываем рекламу и не продаём информацию о вас.',
       ],
     },
     {
@@ -65,7 +65,7 @@ export const PRIVACY: Record<Language, PrivacySection[]> = {
     {
       title: 'In short',
       text: [
-        'RelocateSpend is a personal expense tracker, currently in beta. We collect as little data as possible, show no ads and never sell information about you.',
+        'RelocateSpend is a personal expense tracker. We collect as little data as possible, show no ads and never sell information about you.',
       ],
     },
     {
@@ -110,7 +110,7 @@ export const PRIVACY: Record<Language, PrivacySection[]> = {
     {
       title: 'Ukratko',
       text: [
-        'RelocateSpend je aplikacija za praćenje ličnih troškova, trenutno u beta verziji. Prikupljamo minimum podataka, nema reklama i ne prodajemo informacije o vama.',
+        'RelocateSpend je aplikacija za praćenje ličnih troškova. Prikupljamo minimum podataka, nema reklama i ne prodajemo informacije o vama.',
       ],
     },
     {

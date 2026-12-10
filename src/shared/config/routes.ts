@@ -19,6 +19,8 @@ export const routes = {
   privacy: '/privacy',
   /** Группы трат. */
   groupNew: '/groups/new',
+  /** «Общий бюджет»: пригласить партнёра одним экраном. */
+  partner: '/groups/partner',
   group: (id: string) => `/groups/${id}`,
   /** Главная с фильтром по категории. */
   homeWithCategory: (categoryId: string) => `/?category=${encodeURIComponent(categoryId)}`,
