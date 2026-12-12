@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /profile
+Disallow: /expense/
+Disallow: /groups/
+
+Sitemap: https://app.relocatespend.app/sitemap.xml
+Sitemap: https://relocatespend.app/sitemap.xml

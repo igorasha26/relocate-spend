@@ -5,8 +5,8 @@ import { ConversionHint, ItemsCard, itemsTotal } from '@/entities/expense';
 import { CategoryPickerSheet } from '@/features/category';
 import { CurrencySheet } from '@/features/currency-picker';
 import { AmountCard } from '@/features/expense-form';
-import type { ParsedReceipt } from '@/features/receipt-scan';
-import { useActions, useCategory, useSpace } from '@/store';
+import { findDuplicateReceipt, type ParsedReceipt } from '@/features/receipt-scan';
+import { useActions, useAppState, useCategory, useSpace } from '@/store';
 import { SpaceTarget } from '@/features/groups';
 import { routes } from '@/shared/config/routes';
 import type { Currency } from '@/shared/config/currency';
@@ -28,6 +28,9 @@ function ReviewForm({ receipt }: { receipt: ParsedReceipt }) {
   const toast = useToast();
   const { addExpense } = useActions();
   const categoryName = useCategoryName();
+  const { expenses } = useAppState();
+  // Тот же чек уже записан — запоминаем при открытии экрана, чтобы плашка не мигала после сохранения
+  const [duplicate] = useState(() => findDuplicateReceipt(expenses, receipt));
 
   const [amount, setAmount] = useState(String(receipt.amount).replace('.', ','));
   const [currency, setCurrency] = useState<Currency>(receipt.currency);
@@ -72,7 +75,13 @@ function ReviewForm({ receipt }: { receipt: ParsedReceipt }) {
     <Page gap="md">
       <PageHeader title={t('review.title')} onBack={() => navigate(-1)} />
 
-      {receipt.partial ? (
+      {duplicate ? (
+        <Notice
+          tone="warning"
+          title={t('review.duplicateTitle', { date: fmt.dayMonth(duplicate.date) })}
+          text={t('review.duplicateText')}
+        />
+      ) : receipt.partial ? (
         <Notice tone="warning" title={t('review.partialTitle')} text={t('review.partialText')} />
       ) : (
         <Notice tone="success" icon="check" title={t('review.successTitle')} text={t('review.successText')} />
@@ -137,12 +146,23 @@ function ReviewForm({ receipt }: { receipt: ParsedReceipt }) {
       />
 
       <div className={styles.actions}>
-        <Button variant="link" onClick={() => navigate(routes.add, { replace: true })}>
-          {t('review.cancel')}
-        </Button>
-        <Button disabled={!valid} onClick={save}>
-          {t('review.save')}
-        </Button>
+        {duplicate ? (
+          <>
+            <Button variant="link" disabled={!valid} onClick={save}>
+              {t('review.saveAnyway')}
+            </Button>
+            <Button onClick={() => navigate(routes.expense(duplicate.id), { replace: true })}>{t('review.openDuplicate')}</Button>
+          </>
+        ) : (
+          <>
+            <Button variant="link" onClick={() => navigate(routes.add, { replace: true })}>
+              {t('review.cancel')}
+            </Button>
+            <Button disabled={!valid} onClick={save}>
+              {t('review.save')}
+            </Button>
+          </>
+        )}
         {!categoryId && <p className={styles.error}>{t('review.categoryRequired')}</p>}
       </div>
 

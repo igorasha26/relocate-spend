@@ -35,6 +35,15 @@ export const RELEASES: Release[] = [
     cta: routes.profile,
   },
   {
+    id: '1.3-budget',
+    items: [
+      { icon: 'chart', title: 'whatsNew.budgetTitle', text: 'whatsNew.budgetText' },
+      { icon: 'plusSquare', title: 'whatsNew.repeatTitle', text: 'whatsNew.repeatText' },
+      { icon: 'download', title: 'whatsNew.exportTitle', text: 'whatsNew.exportText' },
+    ],
+    cta: routes.home,
+  },
+  {
     id: 'qr-scan',
     feature: 'qrScan',
     items: [{ icon: 'scan', title: 'whatsNew.scanTitle', text: 'whatsNew.scanText' }],

@@ -14,7 +14,7 @@ import { createId } from '@/shared/lib/id';
 import { ratesService } from '@/shared/lib/money';
 import { sanitizeTable } from '@/shared/lib/rates';
 import { createDefaultState, SCHEMA_VERSION } from './reducer';
-import type { PersistedState, ScanRecord, Settings, ThemePreference } from './types';
+import type { MonthlyBudget, PersistedState, ScanRecord, Settings, ThemePreference } from './types';
 
 /**
  * Репозиторий состояния. Сейчас — localStorage; когда появится бэкенд,
@@ -121,7 +121,14 @@ export function sanitizeSettings(raw: unknown): Settings {
     hiddenCategories: Array.isArray(raw.hiddenCategories)
       ? [...new Set(raw.hiddenCategories.filter((id): id is string => typeof id === 'string'))]
       : [],
+    monthlyBudget: sanitizeBudget(raw.monthlyBudget),
   };
+}
+
+function sanitizeBudget(raw: unknown): MonthlyBudget | null {
+  if (!isObject(raw)) return null;
+  const amount = typeof raw.amount === 'number' && Number.isFinite(raw.amount) && raw.amount > 0 ? raw.amount : null;
+  return amount !== null && isCurrency(raw.currency) ? { amount, currency: raw.currency } : null;
 }
 
 export function sanitizeState(raw: unknown): PersistedState {

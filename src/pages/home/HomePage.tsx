@@ -10,6 +10,7 @@ import {
   searchExpenses,
   sumIn,
 } from '@/entities/expense';
+import { BudgetCard } from '@/features/budget';
 import { FiltersSheet } from '@/features/expense-filters';
 import { isFuture, PeriodNavigator, PeriodSheet, previousPeriod, shiftPeriod, usePeriodLabels } from '@/features/period';
 import { filterBySpace, groupSpace, useActions, useAppState, useGroups, useSpace } from '@/store';
@@ -209,6 +210,8 @@ export function HomePage() {
             onPeriodShift={(dir) => setPeriod(shiftPeriod(period, dir))}
             canGoNext={!isFuture(shiftPeriod(period, 1))}
           />
+
+          <BudgetCard period={period} expenses={inPeriod} displayCurrency={currency} />
 
           <section className={styles.listSection}>
             <header className={styles.listHeader}>
