@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Expense } from '@/entities/expense';
-import { CURRENCY_SYMBOL, type Currency } from '@/shared/config/currency';
+import type { Currency } from '@/shared/config/currency';
 import type { Period } from '@/features/period';
 import { useSettings } from '@/store';
 import { useI18n } from '@/shared/i18n';
@@ -10,7 +10,7 @@ import { ensureRatesFor, useRatesVersion } from '@/shared/lib/rates';
 import { Icon } from '@/shared/ui';
 import styles from './Budget.module.css';
 import { BudgetSheet } from './BudgetSheet';
-import { budgetIn, budgetProgress, budgetRateDay } from './model';
+import { budgetIn, budgetProgress, budgetRateDay, roundMoney } from './model';
 
 interface Props {
   period: Period;
@@ -48,7 +48,7 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
 
   if (period.kind !== 'month' || progress.phase === 'future') return null;
   // В карточке суммы округлены до целых — «≈ 11 € в день», а не «10,70 €»
-  const money = (v: number) => `${fmt.number(Math.round(v), 0)} ${CURRENCY_SYMBOL[currency]}`;
+  const money = (v: number) => roundMoney(fmt, v, currency);
 
   /* ---------- Бюджет не задан: приглашение (только для текущего месяца) ---------- */
   if (!monthlyBudget) {
