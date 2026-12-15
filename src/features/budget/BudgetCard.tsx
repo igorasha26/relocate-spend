@@ -29,21 +29,21 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   const now = today();
   const ratesVersion = useRatesVersion();
 
-  // У бюджета без сохранённых курсов (задан до APP-1) — подгрузить курс на его день
-  const legacyDay = monthlyBudget && !monthlyBudget.rates ? budgetRateDay(monthlyBudget, now) : null;
+  // Бюджет считается по курсу на 1-е число показанного месяца — подгрузить этот курс, если его ещё нет
+  const rateDay = monthlyBudget && monthlyBudget.currency !== currency ? budgetRateDay(period.start) : null;
   useEffect(() => {
-    if (legacyDay) void ensureRatesFor(legacyDay);
-  }, [legacyDay]);
+    if (rateDay) void ensureRatesFor(rateDay);
+  }, [rateDay]);
 
   const progress = useMemo(
     () => budgetProgress(expenses, currency, period.start, period.end, now),
     [expenses, currency, period.start, period.end, now],
   );
   const total = useMemo(
-    () => (monthlyBudget ? budgetIn(monthlyBudget, currency, now) : 0),
-    // ratesVersion — пересчитать, когда загрузится курс для старого бюджета
+    () => (monthlyBudget ? budgetIn(monthlyBudget, currency, period.start) : 0),
+    // ratesVersion — пересчитать, когда загрузится курс на 1-е число месяца
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [monthlyBudget, currency, now, ratesVersion],
+    [monthlyBudget, currency, period.start, ratesVersion],
   );
 
   if (period.kind !== 'month' || progress.phase === 'future') return null;

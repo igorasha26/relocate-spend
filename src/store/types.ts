@@ -22,10 +22,6 @@ export interface Settings {
 export interface MonthlyBudget {
   amount: number;
   currency: Currency;
-  /** Когда бюджет задан или изменён. Нет — бюджет, заданный до APP-1 (берётся курс на 1-е число месяца). */
-  setAt?: ISODate;
-  /** Курсы на `setAt`: по ним бюджет переводится в валюту отображения и не «плавает» от курса. */
-  rates?: RateTable;
 }
 
 /**

@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { useActions, useSettings } from '@/store';
 import { analytics } from '@/shared/analytics';
 import { CURRENCIES, type Currency } from '@/shared/config/currency';
-import { today } from '@/shared/lib/date';
+import { startOfMonth, today } from '@/shared/lib/date';
 import { ensureRatesFor, useRatesVersion } from '@/shared/lib/rates';
 import { useI18n } from '@/shared/i18n';
 import { groupAmountInput, parseAmount } from '@/shared/lib/money';
 import { Button, Segmented, Sheet, TextInput, useToast } from '@/shared/ui';
 import styles from './Budget.module.css';
-import { budgetChanged, budgetIn, roundMoney, stampBudget } from './model';
+import { budgetChanged, budgetIn, roundMoney } from './model';
 
 interface Props {
   open: boolean;
@@ -27,7 +27,6 @@ export function BudgetSheet({ open, onClose, defaultCurrency }: Props) {
   const { updateSettings } = useActions();
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<Currency>(baseCurrency);
-  const [saving, setSaving] = useState(false);
 
   // Каждое открытие начинается с сохранённого значения (подстройка состояния во время рендера)
   const [wasOpen, setWasOpen] = useState(false);
@@ -40,26 +39,23 @@ export function BudgetSheet({ open, onClose, defaultCurrency }: Props) {
   }
 
   const value = parseAmount(amount);
-  const now = today();
+  const month = startOfMonth(today());
   useRatesVersion(); // перерисовать подсказку, когда придут курсы
   useEffect(() => {
-    if (open) void ensureRatesFor(now);
-  }, [open, now]);
+    if (open) void ensureRatesFor(month);
+  }, [open, month]);
 
-  // Подсказка «≈ …» в валюте отображения: по курсу записи бюджета, а для новой суммы — по сегодняшнему
+  // Подсказка «≈ …» в валюте отображения — по курсу на 1-е число текущего месяца, как в карточке
   const viewCurrency = defaultCurrency ?? baseCurrency;
-  const draft = value ? stampBudget(value, currency, monthlyBudget, now) : null;
   const approx =
-    draft && draft.currency !== viewCurrency ? roundMoney(fmt, budgetIn(draft, viewCurrency, now), viewCurrency) : null;
+    value && currency !== viewCurrency
+      ? roundMoney(fmt, budgetIn({ amount: value, currency }, viewCurrency, month), viewCurrency)
+      : null;
 
-  const save = async () => {
-    if (!value || saving) return;
-    setSaving(true);
-    // Дождаться курса на сегодня, чтобы сохранить точный (без сети ensureRatesFor отвечает сразу)
-    await ensureRatesFor(now).catch(() => undefined);
-    setSaving(false);
+  const save = () => {
+    if (!value) return;
     const changed = budgetChanged(value, currency, monthlyBudget);
-    updateSettings({ monthlyBudget: stampBudget(value, currency, monthlyBudget, now) });
+    updateSettings({ monthlyBudget: { amount: value, currency } });
     if (changed) analytics.track(monthlyBudget ? 'budget_changed' : 'budget_set', { currency });
     toast(t('budget.saved'));
     onClose();
@@ -74,7 +70,7 @@ export function BudgetSheet({ open, onClose, defaultCurrency }: Props) {
       closeLabel={t('common.close')}
       footer={
         <div className={styles.sheetActions}>
-          <Button onClick={() => void save()} disabled={!value || saving}>
+          <Button onClick={save} disabled={!value}>
             {t('budget.save')}
           </Button>
           {monthlyBudget && (
@@ -102,7 +98,7 @@ export function BudgetSheet({ open, onClose, defaultCurrency }: Props) {
           placeholder="0"
           value={amount}
           onChange={(e) => setAmount(groupAmountInput(e.target.value.replace(/[^\d,.]/g, '').replace('.', ',')))}
-          onKeyDown={(e) => e.key === 'Enter' && void save()}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
         />
         {approx && <p className={styles.approx}>≈ {approx}</p>}
         <div>

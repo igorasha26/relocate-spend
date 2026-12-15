@@ -2,23 +2,18 @@ import { sumIn, type Expense } from '@/entities/expense';
 import { CURRENCY_SYMBOL, type Currency } from '@/shared/config/currency';
 import type { Formatters } from '@/shared/i18n/format';
 import { daysBetweenInclusive, startOfMonth, type ISODate } from '@/shared/lib/date';
-import { convertWith, getRatesFor, type RateTable } from '@/shared/lib/rates';
+import { convertWith, getRatesFor } from '@/shared/lib/rates';
 import type { MonthlyBudget } from '@/store';
 
-/** День, по курсу которого считается бюджет: дата записи, а у старых бюджетов — 1-е число месяца `now`. */
-export function budgetRateDay(budget: MonthlyBudget, now: ISODate): ISODate {
-  return budget.setAt ?? startOfMonth(now);
+/** День, по курсу которого считается бюджет месяца: всегда 1-е число этого месяца (решение owner 16.12). */
+export function budgetRateDay(month: ISODate): ISODate {
+  return startOfMonth(month);
 }
 
-/** Курсы для бюджета: сохранённые вместе с ним, иначе — на день `budgetRateDay`. */
-export function budgetRates(budget: MonthlyBudget, now: ISODate): RateTable {
-  return budget.rates ?? getRatesFor(budgetRateDay(budget, now)).rates;
-}
-
-/** Сумма бюджета в валюте `currency` по курсу на дату записи бюджета. */
-export function budgetIn(budget: MonthlyBudget, currency: Currency, now: ISODate): number {
+/** Сумма бюджета в валюте `currency` для месяца, в который входит `month`. Та же валюта — без курса. */
+export function budgetIn(budget: MonthlyBudget, currency: Currency, month: ISODate): number {
   if (budget.currency === currency) return budget.amount;
-  return convertWith(budget.amount, budget.currency, currency, budgetRates(budget, now));
+  return convertWith(budget.amount, budget.currency, currency, getRatesFor(budgetRateDay(month)).rates);
 }
 
 /** Сумма, округлённая до целых: «≈ 427 €», «58 550 RSD». */
@@ -29,22 +24,6 @@ export function roundMoney(fmt: Formatters, value: number, currency: Currency): 
 /** Сумма или валюта отличаются от сохранённого бюджета. */
 export function budgetChanged(amount: number, currency: Currency, previous: MonthlyBudget | null | undefined): boolean {
   return !previous || previous.amount !== amount || previous.currency !== currency;
-}
-
-/**
- * Новый или изменённый бюджет: запоминаем день и курсы. Без изменений суммы и валюты — оставляем прежние.
- * Курсы сохраняем, только если это точный курс на сегодня. Иначе (офлайн, курс ещё не пришёл) — только день:
- * курс на него подгрузится позже (budgetRates → getRatesFor(setAt)), а не застынет приблизительным.
- */
-export function stampBudget(
-  amount: number,
-  currency: Currency,
-  previous: MonthlyBudget | null | undefined,
-  now: ISODate,
-): MonthlyBudget {
-  if (previous?.setAt && !budgetChanged(amount, currency, previous)) return previous;
-  const snap = getRatesFor(now);
-  return snap.exact ? { amount, currency, setAt: now, rates: snap.rates } : { amount, currency, setAt: now };
 }
 
 /**
