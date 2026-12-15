@@ -371,7 +371,7 @@ export const en: Dictionary = {
     sheetSubtitle: 'How much you are ready to spend per month. Expenses in other currencies are converted at the purchase-day rate.',
     amountLabel: 'Amount per month',
     currencyLabel: 'Budget currency',
-    note: 'Categories hidden with the eye icon are not counted. The forecast does not stretch one-off costs (housing, documents, furniture) over the month.',
+    note: 'The forecast does not stretch one-off costs (housing, documents, furniture) over the month.',
     save: 'Save budget',
     remove: 'Remove budget',
     saved: 'Budget saved',

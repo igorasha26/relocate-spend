@@ -372,7 +372,7 @@ export const sr: Dictionary = {
     sheetSubtitle: 'Koliko ste spremni da trošite mesečno. Troškovi u drugim valutama preračunavaju se po kursu na dan kupovine.',
     amountLabel: 'Iznos za mesec',
     currencyLabel: 'Valuta budžeta',
-    note: 'Kategorije sakrivene „okom” ne ulaze u budžet. Prognoza ne razvlači jednokratne troškove (stan, dokumenta, nameštaj) na ceo mesec.',
+    note: 'Prognoza ne razvlači jednokratne troškove (stan, dokumenta, nameštaj) na ceo mesec.',
     save: 'Sačuvaj budžet',
     remove: 'Ukloni budžet',
     saved: 'Budžet je sačuvan',
