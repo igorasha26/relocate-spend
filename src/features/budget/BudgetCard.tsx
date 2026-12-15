@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Expense } from '@/entities/expense';
 import { CURRENCY_SYMBOL, type Currency } from '@/shared/config/currency';
 import type { Period } from '@/features/period';
@@ -6,34 +6,45 @@ import { useSettings } from '@/store';
 import { useI18n } from '@/shared/i18n';
 import { cn } from '@/shared/lib/cn';
 import { today } from '@/shared/lib/date';
+import { ensureRatesFor, useRatesVersion } from '@/shared/lib/rates';
 import { Icon } from '@/shared/ui';
 import styles from './Budget.module.css';
 import { BudgetSheet } from './BudgetSheet';
-import { budgetProgress } from './model';
+import { budgetIn, budgetProgress, budgetRateDay } from './model';
 
 interface Props {
   period: Period;
-  /** Траты выбранного месяца (до скрытия категорий «глазком»). */
+  /** Траты выбранного месяца. Категории, скрытые «глазком», в бюджете тоже считаются. */
   expenses: Expense[];
-  /** Валюта отчёта на главной — в ней подсказка, пока бюджет не задан. */
+  /** Валюта отчёта на главной — в ней показывается и считается вся карточка. */
   displayCurrency: Currency;
 }
 
 /** Карточка на главной: сколько осталось от бюджета месяца и сколько можно тратить в день. */
 export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   const { t, fmt } = useI18n();
-  const { monthlyBudget, hiddenCategories } = useSettings();
+  const { monthlyBudget } = useSettings();
   const [open, setOpen] = useState(false);
-  const currency = monthlyBudget?.currency ?? displayCurrency;
-  const hiddenKey = hiddenCategories.join(',');
+  const currency = displayCurrency;
+  const now = today();
+  const ratesVersion = useRatesVersion();
 
-  const progress = useMemo(() => {
-    const hidden = new Set(hiddenCategories);
-    const visible = hidden.size ? expenses.filter((e) => !hidden.has(e.categoryId)) : expenses;
-    return budgetProgress(visible, currency, period.start, period.end, today());
-    // hiddenKey отражает содержимое hiddenCategories
+  // У бюджета без сохранённых курсов (задан до APP-1) — подгрузить курс на его день
+  const legacyDay = monthlyBudget && !monthlyBudget.rates ? budgetRateDay(monthlyBudget, now) : null;
+  useEffect(() => {
+    if (legacyDay) void ensureRatesFor(legacyDay);
+  }, [legacyDay]);
+
+  const progress = useMemo(
+    () => budgetProgress(expenses, currency, period.start, period.end, now),
+    [expenses, currency, period.start, period.end, now],
+  );
+  const total = useMemo(
+    () => (monthlyBudget ? budgetIn(monthlyBudget, currency, now) : 0),
+    // ratesVersion — пересчитать, когда загрузится курс для старого бюджета
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expenses, currency, period.start, period.end, hiddenKey]);
+    [monthlyBudget, currency, now, ratesVersion],
+  );
 
   if (period.kind !== 'month' || progress.phase === 'future') return null;
   // В карточке суммы округлены до целых — «≈ 11 € в день», а не «10,70 €»
@@ -61,10 +72,9 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
     );
   }
 
-  const total = monthlyBudget.amount;
   const left = total - progress.spent;
   const over = left < 0;
-  const share = Math.min(progress.spent / total, 1);
+  const share = total > 0 ? Math.min(progress.spent / total, 1) : 1;
   const forecastOver = progress.phase === 'current' && progress.forecast > total && !over;
   // Пора притормозить: прогноз выше бюджета или потрачено больше 90%
   const tone = over ? 'over' : forecastOver || share > 0.9 ? 'warn' : 'ok';
@@ -83,7 +93,7 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
           className={styles.bar}
           role="progressbar"
           aria-valuemin={0}
-          aria-valuemax={total}
+          aria-valuemax={Math.round(total)}
           aria-valuenow={Math.round(progress.spent)}
           style={{ '--share': `${share * 100}%` } as CSSProperties}
         />

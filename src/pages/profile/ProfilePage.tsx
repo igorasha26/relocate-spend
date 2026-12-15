@@ -8,7 +8,8 @@ import { APP_VERSION, FREE_SCAN_LIMIT, routes } from '@/shared/config/routes';
 import { LANGUAGE_META, LANGUAGES, useI18n } from '@/shared/i18n';
 import { today } from '@/shared/lib/date';
 import { InstallSheet, isStandalone } from '@/features/install-prompt';
-import { BudgetSheet } from '@/features/budget';
+import { BudgetSheet, budgetIn } from '@/features/budget';
+import { CURRENCY_SYMBOL } from '@/shared/config/currency';
 import { useExportCsv } from '@/features/export-csv';
 import { FeedbackSheet } from '@/features/feedback';
 import { Onboarding } from '@/features/onboarding';
@@ -40,6 +41,13 @@ export function ProfilePage() {
 
   const now = today();
   const scans = quota.used;
+  // Бюджет — в валюте, в которой его задали, и «≈» в основной валюте («50 000 RSD ≈ 427 €»)
+  const budget = settings.monthlyBudget;
+  const budgetLabel = !budget
+    ? t('budget.notSet')
+    : budget.currency === settings.baseCurrency
+      ? fmt.money(budget.amount, budget.currency)
+      : `${fmt.money(budget.amount, budget.currency)} ≈ ${fmt.number(Math.round(budgetIn(budget, settings.baseCurrency, now)), 0)} ${CURRENCY_SYMBOL[settings.baseCurrency]}`;
   const progress = Math.min(scans / FREE_SCAN_LIMIT, 1);
 
   const themeLabel = {
@@ -106,7 +114,7 @@ export function ProfilePage() {
           <ListRow
             leading={<Icon name="chart" />}
             title={t('budget.title')}
-            value={settings.monthlyBudget ? fmt.money(settings.monthlyBudget.amount, settings.monthlyBudget.currency) : t('budget.notSet')}
+            value={budgetLabel}
             chevron
             onClick={() => setBudgetOpen(true)}
           />
