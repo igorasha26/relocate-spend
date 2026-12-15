@@ -1,5 +1,6 @@
 import { sumIn, type Expense } from '@/entities/expense';
-import type { Currency } from '@/shared/config/currency';
+import { CURRENCY_SYMBOL, type Currency } from '@/shared/config/currency';
+import type { Formatters } from '@/shared/i18n/format';
 import { daysBetweenInclusive, startOfMonth, type ISODate } from '@/shared/lib/date';
 import { convertWith, getRatesFor, type RateTable } from '@/shared/lib/rates';
 import type { MonthlyBudget } from '@/store';
@@ -20,15 +21,30 @@ export function budgetIn(budget: MonthlyBudget, currency: Currency, now: ISODate
   return convertWith(budget.amount, budget.currency, currency, budgetRates(budget, now));
 }
 
-/** Новый или изменённый бюджет: запоминаем день и курсы. Без изменений суммы и валюты — оставляем прежние. */
+/** Сумма, округлённая до целых: «≈ 427 €», «58 550 RSD». */
+export function roundMoney(fmt: Formatters, value: number, currency: Currency): string {
+  return `${fmt.number(Math.round(value), 0)} ${CURRENCY_SYMBOL[currency]}`;
+}
+
+/** Сумма или валюта отличаются от сохранённого бюджета. */
+export function budgetChanged(amount: number, currency: Currency, previous: MonthlyBudget | null | undefined): boolean {
+  return !previous || previous.amount !== amount || previous.currency !== currency;
+}
+
+/**
+ * Новый или изменённый бюджет: запоминаем день и курсы. Без изменений суммы и валюты — оставляем прежние.
+ * Курсы сохраняем, только если это точный курс на сегодня. Иначе (офлайн, курс ещё не пришёл) — только день:
+ * курс на него подгрузится позже (budgetRates → getRatesFor(setAt)), а не застынет приблизительным.
+ */
 export function stampBudget(
   amount: number,
   currency: Currency,
   previous: MonthlyBudget | null | undefined,
   now: ISODate,
 ): MonthlyBudget {
-  if (previous && previous.amount === amount && previous.currency === currency && previous.setAt) return previous;
-  return { amount, currency, setAt: now, rates: getRatesFor(now).rates };
+  if (previous?.setAt && !budgetChanged(amount, currency, previous)) return previous;
+  const snap = getRatesFor(now);
+  return snap.exact ? { amount, currency, setAt: now, rates: snap.rates } : { amount, currency, setAt: now };
 }
 
 /**

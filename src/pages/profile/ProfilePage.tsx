@@ -8,8 +8,7 @@ import { APP_VERSION, FREE_SCAN_LIMIT, routes } from '@/shared/config/routes';
 import { LANGUAGE_META, LANGUAGES, useI18n } from '@/shared/i18n';
 import { today } from '@/shared/lib/date';
 import { InstallSheet, isStandalone } from '@/features/install-prompt';
-import { BudgetSheet, budgetIn } from '@/features/budget';
-import { CURRENCY_SYMBOL } from '@/shared/config/currency';
+import { BudgetSheet, budgetIn, roundMoney } from '@/features/budget';
 import { useExportCsv } from '@/features/export-csv';
 import { FeedbackSheet } from '@/features/feedback';
 import { Onboarding } from '@/features/onboarding';
@@ -47,7 +46,7 @@ export function ProfilePage() {
     ? t('budget.notSet')
     : budget.currency === settings.baseCurrency
       ? fmt.money(budget.amount, budget.currency)
-      : `${fmt.money(budget.amount, budget.currency)} ≈ ${fmt.number(Math.round(budgetIn(budget, settings.baseCurrency, now)), 0)} ${CURRENCY_SYMBOL[settings.baseCurrency]}`;
+      : `${fmt.money(budget.amount, budget.currency)} ≈ ${roundMoney(fmt, budgetIn(budget, settings.baseCurrency, now), settings.baseCurrency)}`;
   const progress = Math.min(scans / FREE_SCAN_LIMIT, 1);
 
   const themeLabel = {
