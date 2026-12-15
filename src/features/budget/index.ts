@@ -8,5 +8,4 @@ export {
   monthPhase,
   ONE_OFF_CATEGORY_IDS,
   roundMoney,
-  stampBudget,
 } from './model';

@@ -128,12 +128,7 @@ export function sanitizeSettings(raw: unknown): Settings {
 function sanitizeBudget(raw: unknown): MonthlyBudget | null {
   if (!isObject(raw)) return null;
   const amount = typeof raw.amount === 'number' && Number.isFinite(raw.amount) && raw.amount > 0 ? raw.amount : null;
-  if (amount === null || !isCurrency(raw.currency)) return null;
-  const budget: MonthlyBudget = { amount, currency: raw.currency };
-  if (isISODate(raw.setAt)) budget.setAt = raw.setAt;
-  const rates = sanitizeTable(raw.rates);
-  if (rates) budget.rates = rates;
-  return budget;
+  return amount !== null && isCurrency(raw.currency) ? { amount, currency: raw.currency } : null;
 }
 
 export function sanitizeState(raw: unknown): PersistedState {
