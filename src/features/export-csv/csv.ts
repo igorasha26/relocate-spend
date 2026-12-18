@@ -7,6 +7,16 @@ function cell(value: string | number | undefined | null): string {
   return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+/**
+ * Текст, который ввёл человек (магазин, комментарий, названия категорий и групп).
+ * Начало с = + - @, таба или CR Excel и Google Таблицы выполнят как формулу —
+ * в общей группе её мог бы подложить другой участник. Апостроф делает значение просто текстом.
+ */
+export function textCell(value: string | undefined | null): string {
+  const text = value ?? '';
+  return cell(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+}
+
 /** Число с запятой — так его без настроек понимают Excel и Google Таблицы в ru/sr. */
 const num = (value: number) => (Math.round(value * 100) / 100).toString().replace('.', ',');
 
@@ -24,18 +34,16 @@ export interface CsvOptions {
 export function expensesToCsv(expenses: readonly Expense[], o: CsvOptions): string {
   const rows = sortByDateDesc(expenses).map((e) =>
     [
-      e.date,
-      e.time ?? '',
-      num(e.amount),
-      e.currency,
-      num(amountIn(e, o.currency)),
-      o.categoryName(e.categoryId),
-      e.merchant ?? '',
-      e.comment ?? '',
-      o.groupName(e.groupId),
-    ]
-      .map(cell)
-      .join(';'),
+      cell(e.date),
+      cell(e.time),
+      cell(num(e.amount)),
+      cell(e.currency),
+      cell(num(amountIn(e, o.currency))),
+      textCell(o.categoryName(e.categoryId)),
+      textCell(e.merchant),
+      textCell(e.comment),
+      textCell(o.groupName(e.groupId)),
+    ].join(';'),
   );
   return '﻿' + [o.header, ...rows].join('\r\n') + '\r\n';
 }
