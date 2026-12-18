@@ -7,9 +7,10 @@ import { useI18n } from '@/shared/i18n';
 import { cn } from '@/shared/lib/cn';
 import { today } from '@/shared/lib/date';
 import { ensureRatesFor, useRatesVersion } from '@/shared/lib/rates';
-import { Icon } from '@/shared/ui';
+import { Icon, IconButton } from '@/shared/ui';
 import styles from './Budget.module.css';
 import { BudgetSheet } from './BudgetSheet';
+import { dismissBudgetInvite, useBudgetInviteHidden } from './inviteState';
 import { budgetIn, budgetProgress, budgetRateDay, roundMoney } from './model';
 
 interface Props {
@@ -20,7 +21,10 @@ interface Props {
   displayCurrency: Currency;
 }
 
-/** Карточка на главной: сколько осталось от бюджета месяца и сколько можно тратить в день. */
+/**
+ * Карточка на главной: сколько осталось от бюджета месяца и сколько можно тратить в день.
+ * Без бюджета — та же карточка с тратами месяца и «Укажите бюджет на месяц»; крестик прячет её до 1-го числа.
+ */
 export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   const { t, fmt } = useI18n();
   const { monthlyBudget } = useSettings();
@@ -28,6 +32,7 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   const currency = displayCurrency;
   const now = today();
   const ratesVersion = useRatesVersion();
+  const inviteHidden = useBudgetInviteHidden(now);
 
   // Бюджет считается по курсу на 1-е число показанного месяца — подгрузить этот курс, если его ещё нет
   const rateDay = monthlyBudget && monthlyBudget.currency !== currency ? budgetRateDay(period.start) : null;
@@ -50,23 +55,31 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   // В карточке суммы округлены до целых — «≈ 11 € в день», а не «10,70 €»
   const money = (v: number) => roundMoney(fmt, v, currency);
 
-  /* ---------- Бюджет не задан: приглашение (только для текущего месяца) ---------- */
+  /* ---------- Бюджет не задан: та же карточка, но вместо остатка — траты месяца (только текущий месяц) ---------- */
   if (!monthlyBudget) {
-    if (progress.phase !== 'current') return null;
+    if (progress.phase !== 'current' || inviteHidden) return null;
     return (
       <>
-        <button type="button" className={cn(styles.card, styles.invite)} onClick={() => setOpen(true)}>
-          <span className={styles.inviteIcon} aria-hidden>
-            <Icon name="chart" size={22} />
-          </span>
-          <span className={styles.inviteBody}>
-            <span className={styles.inviteTitle}>{t('budget.title')}</span>
-            <span className={styles.inviteText}>
-              {progress.avgDaily > 0 ? t('budget.inviteAvg', { avg: money(progress.avgDaily) }) : t('budget.inviteEmpty')}
+        <section className={cn(styles.card, styles.ok)} aria-label={t('budget.title')}>
+          <header className={styles.head}>
+            <span className={styles.title}>{t('budget.title')}</span>
+            <IconButton
+              icon="close"
+              variant="close"
+              label={t('budget.hideInvite')}
+              className={styles.dismiss}
+              onClick={dismissBudgetInvite}
+            />
+          </header>
+          <button type="button" className={styles.setButton} onClick={() => setOpen(true)}>
+            <span className={styles.left}>{money(progress.spent)}</span>
+            <span className={styles.row}>{t('budget.spentMonth')}</span>
+            <span className={styles.setPrompt}>
+              {t('budget.setPrompt')}
+              <Icon name="chevronRight" size={16} />
             </span>
-          </span>
-          <span className={styles.inviteAction}>{t('budget.set')}</span>
-        </button>
+          </button>
+        </section>
         <BudgetSheet open={open} onClose={() => setOpen(false)} defaultCurrency={displayCurrency} />
       </>
     );

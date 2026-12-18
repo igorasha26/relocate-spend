@@ -4,61 +4,6 @@
   padding: 16px 18px 18px;
 }
 
-/* ---------- Приглашение задать бюджет ---------- */
-.invite {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  border: 0;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease);
-}
-
-.invite:active {
-  transform: scale(0.985);
-}
-
-.inviteIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--on-accent-soft);
-}
-
-.inviteBody {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.inviteTitle {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.inviteText {
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--text-2);
-}
-
-.inviteAction {
-  margin-left: auto;
-  flex: none;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--accent-text);
-}
-
 /* ---------- Прогресс бюджета ---------- */
 .head {
   display: flex;
@@ -154,6 +99,39 @@
 
 .over .left {
   color: var(--danger);
+}
+
+/* ---------- Бюджет не задан ---------- */
+.dismiss {
+  margin: -4px -6px -4px 0;
+}
+
+.setButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.setButton .row {
+  margin-top: 2px;
+}
+
+.setPrompt {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-text);
 }
 
 /* ---------- Шторка ---------- */
