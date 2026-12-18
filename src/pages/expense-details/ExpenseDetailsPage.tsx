@@ -111,6 +111,10 @@ export function ExpenseDetailsPage() {
 
       <div className={styles.actions}>
         <Button onClick={() => navigate(routes.editExpense(expense.id))}>{t('details.edit')}</Button>
+        {/* Та же трата ещё раз — аренда, проездной, продукты в том же магазине */}
+        <Button variant="secondary" icon="plusSquare" onClick={() => navigate(routes.add, { state: { repeatOf: expense.id } })}>
+          {t('details.repeat')}
+        </Button>
         {/* Перенос в группу или обратно в личные — только если есть куда */}
         {(groups.length > 0 || expense.groupId) && (
           <Button variant="secondary" icon="move" onClick={() => setMoving(true)}>

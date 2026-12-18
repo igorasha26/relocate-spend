@@ -15,6 +15,13 @@ export interface Settings {
   createdAt: ISODate;
   /** Категории, которые не учитываются в кольце и итогах (выключены «глазком» на главной). */
   hiddenCategories: string[];
+  /** Бюджет на месяц: лимит трат и валюта, в которой он задан. Нет — не задан. */
+  monthlyBudget?: MonthlyBudget | null;
+}
+
+export interface MonthlyBudget {
+  amount: number;
+  currency: Currency;
 }
 
 /**

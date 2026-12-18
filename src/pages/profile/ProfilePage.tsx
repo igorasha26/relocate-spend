@@ -8,6 +8,8 @@ import { APP_VERSION, FREE_SCAN_LIMIT, routes } from '@/shared/config/routes';
 import { LANGUAGE_META, LANGUAGES, useI18n } from '@/shared/i18n';
 import { today } from '@/shared/lib/date';
 import { InstallSheet, isStandalone } from '@/features/install-prompt';
+import { BudgetSheet } from '@/features/budget';
+import { useExportCsv } from '@/features/export-csv';
 import { FeedbackSheet } from '@/features/feedback';
 import { Onboarding } from '@/features/onboarding';
 import { usePeriodLabels } from '@/features/period';
@@ -20,7 +22,7 @@ import styles from './ProfilePage.module.css';
 
 /** 06 · Профиль и настройки. */
 export function ProfilePage() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const navigate = useNavigate();
   const labels = usePeriodLabels();
   const { settings, categories } = useAppState();
@@ -29,6 +31,8 @@ export function ProfilePage() {
   const [installOpen, setInstallOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(false);
+  const exportCsv = useExportCsv();
   const [statsOn, setStatsOn] = useState(() => !analytics.isOptedOut());
   const pro = useFeature('pro');
   // Уже открыто с главного экрана — пункт не нужен
@@ -99,6 +103,20 @@ export function ProfilePage() {
             chevron
             onClick={() => navigate(routes.categories)}
           />
+          <ListRow
+            leading={<Icon name="chart" />}
+            title={t('budget.title')}
+            value={settings.monthlyBudget ? fmt.money(settings.monthlyBudget.amount, settings.monthlyBudget.currency) : t('budget.notSet')}
+            chevron
+            onClick={() => setBudgetOpen(true)}
+          />
+          <ListRow
+            leading={<Icon name="download" />}
+            title={t('export.row')}
+            subtitle={t('export.hint')}
+            chevron
+            onClick={() => void exportCsv()}
+          />
         </ListGroup>
         <RatesNote />
       </section>
@@ -145,6 +163,7 @@ export function ProfilePage() {
       <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
       <Onboarding open={guideOpen} onClose={() => setGuideOpen(false)} />
       <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      <BudgetSheet open={budgetOpen} onClose={() => setBudgetOpen(false)} />
     </Page>
   );
 }
