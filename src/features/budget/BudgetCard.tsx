@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * Карточка на главной: сколько осталось от бюджета месяца и сколько можно тратить в день.
- * Без бюджета — та же карточка с тратами месяца и «Укажите бюджет на месяц»; крестик прячет её до 1-го числа.
+ * Без бюджета — та же карточка с тратами открытого месяца (и в прошлых месяцах) и «Укажите бюджет на месяц»; крестик прячет её до 1-го числа.
  */
 export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   const { t, fmt } = useI18n();
@@ -55,9 +55,9 @@ export function BudgetCard({ period, expenses, displayCurrency }: Props) {
   // В карточке суммы округлены до целых — «≈ 11 € в день», а не «10,70 €»
   const money = (v: number) => roundMoney(fmt, v, currency);
 
-  /* ---------- Бюджет не задан: та же карточка, но вместо остатка — траты месяца (только текущий месяц) ---------- */
+  /* ---------- Бюджет не задан: та же карточка, но вместо остатка — траты открытого месяца (текущий и прошлые) ---------- */
   if (!monthlyBudget) {
-    if (progress.phase !== 'current' || inviteHidden) return null;
+    if (inviteHidden) return null;
     return (
       <>
         <section className={cn(styles.card, styles.ok)} aria-label={t('budget.title')}>
