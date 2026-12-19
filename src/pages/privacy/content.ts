@@ -41,7 +41,7 @@ export const PRIVACY: Record<Language, PrivacySection[]> = {
       text: [
         'Чтобы понимать, чем пользуются и что улучшать, приложение отправляет события вроде «открыл приложение», «добавил трату», «прошёл обучение», а также тип устройства и браузера. Суммы, названия, комментарии и почта не отправляются.',
         'Статистику обрабатывает сервис PostHog на серверах в ЕС. Её можно выключить в профиле — переключатель «Анонимная статистика».',
-        'Сайт relocatespend.app тоже отправляет в PostHog (серверы в ЕС) обезличенные события: открытие страницы и нажатие кнопки «Открыть приложение». Вместе с ними — язык и адрес страницы, сайт, с которого вы перешли, метки utm из ссылки, тип устройства, операционная система и ширина экрана. Cookie и память браузера не используются, идентификатор действует только в пределах одного просмотра страницы. Если в браузере включены Do Not Track или Global Privacy Control, сайт ничего не отправляет.',
+        'Сайт relocatespend.app тоже отправляет в PostHog (серверы в ЕС) события: открытие страницы и нажатие кнопки «Открыть приложение». Вместе с ними — язык и адрес страницы, сайт, с которого вы перешли, метки utm из ссылки, тип устройства, операционная система и ширина экрана. Cookie и память браузера не используются, идентификатор действует только в пределах одного просмотра страницы. Если в браузере включены Do Not Track или Global Privacy Control, сайт ничего не отправляет.',
       ],
     },
     {
@@ -87,7 +87,7 @@ export const PRIVACY: Record<Language, PrivacySection[]> = {
       text: [
         'To understand what is used and what to improve, the app sends events such as “opened the app”, “added an expense”, “finished the tutorial”, plus device and browser type. Amounts, names, comments and email are never sent.',
         'Statistics are processed by PostHog on servers in the EU. You can turn them off in Profile — the “Anonymous statistics” switch.',
-        'The relocatespend.app website also sends anonymous events to PostHog (servers in the EU): a page view and a click on the “Open the app” button. They include the page language and address, the site you came from, utm tags from the link, device type, operating system and screen width. No cookies or browser storage are used; the identifier lasts only for a single page view. If Do Not Track or Global Privacy Control is enabled in your browser, the website sends nothing.',
+        'The relocatespend.app website also sends events to PostHog (servers in the EU): a page view and a click on the “Open the app” button. They include the page language and address, the site you came from, utm tags from the link, device type, operating system and screen width. No cookies or browser storage are used; the identifier lasts only for a single page view. If Do Not Track or Global Privacy Control is enabled in your browser, the website sends nothing.',
       ],
     },
     {
@@ -133,7 +133,7 @@ export const PRIVACY: Record<Language, PrivacySection[]> = {
       text: [
         'Da bismo razumeli šta se koristi i šta da poboljšamo, aplikacija šalje događaje poput „otvorio aplikaciju”, „dodao trošak”, „završio uputstvo”, kao i tip uređaja i pregledača. Iznosi, nazivi, komentari i e-pošta se ne šalju.',
         'Statistiku obrađuje PostHog na serverima u EU. Možete je isključiti u profilu — prekidač „Anonimna statistika”.',
-        'Sajt relocatespend.app takođe šalje PostHog-u (serveri u EU) anonimne događaje: otvaranje stranice i klik na dugme „Otvori aplikaciju”. Uz njih — jezik i adresa stranice, sajt sa kog ste došli, utm oznake iz linka, tip uređaja, operativni sistem i širina ekrana. Kolačići i memorija pregledača se ne koriste, identifikator važi samo tokom jednog pregleda stranice. Ako su u pregledaču uključeni Do Not Track ili Global Privacy Control, sajt ništa ne šalje.',
+        'Sajt relocatespend.app takođe šalje PostHog-u (serveri u EU) događaje: otvaranje stranice i klik na dugme „Otvori aplikaciju”. Uz njih — jezik i adresa stranice, sajt sa kog ste došli, utm oznake iz linka, tip uređaja, operativni sistem i širina ekrana. Kolačići i memorija pregledača se ne koriste, identifikator važi samo tokom jednog pregleda stranice. Ako su u pregledaču uključeni Do Not Track ili Global Privacy Control, sajt ništa ne šalje.',
       ],
     },
     {
