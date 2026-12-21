@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useActions, useSettings } from '@/store';
 import { analytics } from '@/shared/analytics';
-import { CURRENCIES, type Currency } from '@/shared/config/currency';
+import { currenciesFor, type Currency } from '@/shared/config/currency';
 import { startOfMonth, today } from '@/shared/lib/date';
 import { ensureRatesFor, useRatesVersion } from '@/shared/lib/rates';
 import { useI18n } from '@/shared/i18n';
@@ -21,7 +21,7 @@ const toInput = (value: number) => groupAmountInput(String(value).replace('.', '
 
 /** Шторка «Бюджет на месяц»: сумма и валюта лимита. */
 export function BudgetSheet({ open, onClose, defaultCurrency }: Props) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, language } = useI18n();
   const toast = useToast();
   const { monthlyBudget, baseCurrency } = useSettings();
   const { updateSettings } = useActions();
@@ -105,7 +105,7 @@ export function BudgetSheet({ open, onClose, defaultCurrency }: Props) {
           <p className={styles.label}>{t('budget.currencyLabel')}</p>
           <Segmented
             value={currency}
-            options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+            options={currenciesFor(language).map((c) => ({ value: c, label: c }))}
             onChange={setCurrency}
             ariaLabel={t('budget.currencyLabel')}
           />

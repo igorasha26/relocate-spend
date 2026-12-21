@@ -6,6 +6,11 @@ export const CURRENCIES = ['RSD', 'RUB', 'EUR', 'USD'] as const;
 
 export type Currency = (typeof CURRENCIES)[number];
 
+/** Порядок показа валют. В сербском интерфейсе евро идёт сразу после динара, рубль — последним. */
+export function currenciesFor(language: string): readonly Currency[] {
+  return language === 'sr' ? ['RSD', 'EUR', 'USD', 'RUB'] : CURRENCIES;
+}
+
 export const CURRENCY_SYMBOL: Record<Currency, string> = {
   RSD: 'RSD',
   RUB: '₽',
