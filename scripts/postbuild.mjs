@@ -6,8 +6,9 @@
  *    и название «RS Test» на главном экране — чтобы не путать с основной версией.
  * 3. В service worker вписывается полный список файлов сборки и уникальная версия кеша,
  *    чтобы после первого открытия всё приложение работало без интернета.
+ * 4. В _headers дописывается долгий кеш для каждого файла из assets/ (почему не /assets/* — см. public/_headers).
  */
-import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 
@@ -50,5 +51,17 @@ const sw = readFileSync(swPath, 'utf8')
   .replace('__BUILD__', version)
   .replace("['./', './index.html' /* __PRECACHE__ */]", JSON.stringify(['./', ...files]));
 writeFileSync(swPath, sw);
+
+// Cloudflare Pages читает не больше 100 правил; файлы сверх лимита просто останутся без долгого кеша
+const MAX_ASSET_RULES = 90;
+const assets = files.filter((f) => f.startsWith('./assets/'));
+if (assets.length > MAX_ASSET_RULES) console.warn(`postbuild: ${assets.length} файлов в assets/, долгий кеш — только у первых ${MAX_ASSET_RULES}`);
+appendFileSync(
+  join(dist, '_headers'),
+  assets
+    .slice(0, MAX_ASSET_RULES)
+    .map((f) => `${f.slice(1)}\n  Cache-Control: public, max-age=31536000, immutable\n`)
+    .join(''),
+);
 
 console.log(`postbuild: ${staging ? 'staging icons, ' : ''}${githubPages ? '404.html, ' : ''}sw.js (${files.length} files, cache ${version})`);

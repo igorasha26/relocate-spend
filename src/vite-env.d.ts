@@ -27,3 +27,8 @@ interface ImportMeta {
 declare const __APP_VERSION__: string;
 /** Уникальный номер сборки (подставляет Vite). */
 declare const __BUILD_ID__: string;
+
+interface Window {
+  /** Встроен в index.html: чинит кеш файлов сборки и один раз обновляет страницу. false — обновлять нельзя. */
+  __recoverAssets?: (stillNeeded?: () => boolean) => Promise<boolean>;
+}
