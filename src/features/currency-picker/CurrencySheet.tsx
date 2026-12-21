@@ -1,4 +1,4 @@
-import { CURRENCIES, type Currency } from '@/shared/config/currency';
+import { currenciesFor, type Currency } from '@/shared/config/currency';
 import { useI18n } from '@/shared/i18n';
 import { OptionList, Sheet } from '@/shared/ui';
 import styles from './CurrencySheet.module.css';
@@ -20,13 +20,13 @@ interface Props {
  * Выбор применяется мгновенно: закрыли крестиком — значит, оставили как было.
  */
 export function CurrencySheet({ open, value, title, subtitle, note, onClose, onSubmit }: Props) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   return (
     <Sheet open={open} onClose={onClose} title={title} subtitle={subtitle} closeLabel={t('common.close')}>
       <OptionList<Currency>
         selected={value}
         onSelect={onSubmit}
-        options={CURRENCIES.map((code) => ({ value: code, title: code, subtitle: t(`currency.${code}`) }))}
+        options={currenciesFor(language).map((code) => ({ value: code, title: code, subtitle: t(`currency.${code}`) }))}
       />
       {note && <p className={styles.note}>{note}</p>}
     </Sheet>

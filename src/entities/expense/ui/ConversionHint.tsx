@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { CURRENCIES, type Currency } from '@/shared/config/currency';
+import { currenciesFor, type Currency } from '@/shared/config/currency';
 import { useI18n } from '@/shared/i18n';
 import { convert } from '@/shared/lib/money';
 import { ensureRatesFor, getRatesFor, useLatestRates, type RateTable } from '@/shared/lib/rates';
@@ -21,7 +21,7 @@ interface Props {
 
 /** «≈ 20,99 € · ≈ 22,67 $ · ≈ 1 984 ₽» — сумма во всех остальных валютах. */
 export function ConversionHint({ amount, currency, date, rates, eurRate, suffix }: Props) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, language } = useI18n();
   useLatestRates(); // пришли свежие курсы — подсказка пересчитается
   // Курс на выбранную дату траты: если его ещё нет на телефоне — загрузить
   useEffect(() => {
@@ -29,7 +29,7 @@ export function ConversionHint({ amount, currency, date, rates, eurRate, suffix 
   }, [date, rates, eurRate]);
   if (amount <= 0) return null;
   const table = rates ?? (eurRate ? undefined : getRatesFor(date).rates);
-  const others = CURRENCIES.filter((c) => c !== currency);
+  const others = currenciesFor(language).filter((c) => c !== currency);
   return (
     <p className={styles.hint}>
       {others.map((c) => (
