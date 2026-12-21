@@ -13,7 +13,7 @@ export function WelcomeArt() {
 }
 
 export function AddArt() {
-  const { fmt } = useI18n();
+  const { fmt, language } = useI18n();
   return (
     <div className={styles.art}>
       <div className={styles.mockCard}>
@@ -24,7 +24,7 @@ export function AddArt() {
         <span className={styles.mockChips}>
           <i>≈ 21 €</i>
           <i>≈ 23 $</i>
-          <i>≈ 1 960 ₽</i>
+          {language !== 'sr' && <i>≈ 1 960 ₽</i>}
         </span>
       </div>
       <span className={styles.mockAdd}>
