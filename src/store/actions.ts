@@ -5,6 +5,7 @@ import { today, type ISODate } from '@/shared/lib/date';
 import { createId, hashString } from '@/shared/lib/id';
 import { getRatesFor, type RateTable } from '@/shared/lib/rates';
 import { groupsStore } from './groups';
+import { hasSyncedOnce } from './sync/useCloudSync';
 import type { Action, Settings } from './types';
 
 /**
@@ -17,7 +18,18 @@ function rateFields(currency: Expense['currency'], date: Expense['date']) {
   return { eurRate: rates[currency], rates, ratesDate: ratesDate ?? undefined };
 }
 
-export function createActions(dispatch: (action: Action) => void) {
+/**
+ * Первый расход человека? Чужие траты из общей группы не считаются.
+ * undefined — неизвестно: вошёл в аккаунт, но его данные на это устройство ещё не загрузились.
+ */
+function isFirstExpense(expenses: Expense[]): boolean | undefined {
+  const myId = groupsStore.me()?.id;
+  if (expenses.some((e) => !e.author || e.author.id === myId)) return false;
+  if (myId && !hasSyncedOnce(myId)) return undefined;
+  return analytics.claimFirstExpense();
+}
+
+export function createActions(dispatch: (action: Action) => void, getExpenses: () => Expense[]) {
   return {
     addExpense(input: ExpenseInput): Expense {
       const now = new Date().toISOString();
@@ -30,8 +42,10 @@ export function createActions(dispatch: (action: Action) => void) {
         updatedAt: now,
         ...(me ? { author: me } : {}),
       };
+      const isFirst = isFirstExpense(getExpenses());
       dispatch({ type: 'expense/add', payload: expense });
       analytics.track('expense_added', {
+        is_first: isFirst,
         source: expense.source,
         items: expense.items.length,
         currency: expense.currency,
