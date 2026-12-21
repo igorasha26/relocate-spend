@@ -2,6 +2,82 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      /*
+       * Защита от сбоя при выкладке. Код встроен в страницу: если не загрузился сам файл приложения,
+       * больше сработать некому. Экраны, которые грузятся по требованию, пользуются тем же (lazyPage.ts).
+       */
+      (function () {
+        var KEY = 'relocate-spend:chunk-reload';
+        var PAUSE = 5 * 60 * 1000; // не больше одной автоматической перезагрузки за 5 минут
+        var leavingAt = -Infinity;
+        var forgetLeaving = function () { leavingAt = -Infinity; };
+        addEventListener('beforeunload', function () { leavingAt = performance.now(); });
+        addEventListener('pageshow', forgetLeaving);
+
+        var wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
+        var isBad = function (r) { return !r.ok || (r.headers.get('content-type') || '').indexOf('text/html') >= 0; };
+
+        // Испорченные копии файлов сборки: убрать из кеша service worker и перезаписать в кеше браузера
+        function heal() {
+          var urls = {};
+          var add = function (u) { if (u && u.indexOf(location.origin) === 0 && u.indexOf('/assets/') > 0) urls[u] = 1; };
+          document.querySelectorAll('script[src],link[href]').forEach(function (el) { add(el.src || el.href); });
+          performance.getEntriesByType('resource').forEach(function (e) { add(e.name); });
+          return Promise.all(Object.keys(urls).map(function (url) {
+            return fetch(url).then(function (r) {
+              if (!isBad(r)) return;
+              var clean = self.caches
+                ? caches.keys().then(function (keys) {
+                    return Promise.all(keys.map(function (k) {
+                      return caches.open(k).then(function (c) { return c.delete(url); });
+                    }));
+                  })
+                : Promise.resolve();
+              return clean.then(function () { return fetch(url, { cache: 'reload' }); });
+            }).catch(function () {});
+          }));
+        }
+
+        /** Один раз обновить страницу. false — нельзя (нет сети, уже пробовали) или stillNeeded() вернул false. */
+        window.__recoverAssets = function (stillNeeded) {
+          var last;
+          try {
+            last = Number(sessionStorage.getItem(KEY)) || 0;
+          } catch (e) {
+            return Promise.resolve(false); // не запомнить попытку — значит, риск бесконечной перезагрузки
+          }
+          if (!navigator.onLine || Date.now() - last < PAUSE) return Promise.resolve(false);
+          return Promise.race([heal(), wait(8000)])
+            // Safari обрывает загрузку, когда человек сам уходит со страницы: не возвращаем его назад
+            .then(function () { return performance.now() - leavingAt < 3000 ? wait(3000) : undefined; })
+            .then(function () {
+              if (stillNeeded && !stillNeeded()) return false;
+              try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { return false; }
+              location.reload();
+              return true;
+            });
+        };
+
+        // Приложение не запустилось: не загрузился главный скрипт или стили
+        var busy = false;
+        addEventListener('error', function (event) {
+          var el = event.target;
+          var src = el && (el.tagName === 'SCRIPT' ? el.src : el.tagName === 'LINK' && el.rel === 'stylesheet' ? el.href : '');
+          var notStarted = function () { var root = document.getElementById('root'); return !root || !root.childElementCount; };
+          if (busy || !src || src.indexOf('/assets/') < 0 || !notStarted()) return;
+          busy = true;
+          window.__recoverAssets().then(function (reloading) {
+            if (reloading || !notStarted()) return;
+            document.getElementById('root').innerHTML =
+              '<div role="alert" style="padding:30vh 32px 0;text-align:center;font-family:system-ui,sans-serif">' +
+              '<h1 style="font-size:24px">Не удалось загрузить приложение</h1>' +
+              '<p>Could not load the app. Ваши данные сохранены на устройстве.</p>' +
+              '<button type="button" onclick="location.reload()" style="margin-top:16px;padding:14px 28px;font-size:16px">Перезагрузить</button></div>';
+          });
+        }, true);
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <!-- Иконка при «Добавить на экран Домой» на iPhone -->

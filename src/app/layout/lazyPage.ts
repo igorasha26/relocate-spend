@@ -1,26 +1,36 @@
-import { lazy, type ComponentType } from 'react';
-
-const RELOAD_KEY = 'relocate-spend:chunk-reload';
+import { lazy, useEffect, useState, type ComponentType } from 'react';
 
 /**
  * lazy() с защитой от «потерянных» файлов: после выхода новой версии старые файлы экранов
- * удаляются с хостинга, и давно открытая вкладка не может их загрузить. Тогда один раз
- * перезагружаем страницу — она подтянет новую версию целиком.
+ * удаляются с хостинга, а во время выкладки новый файл может ещё не приехать. Тогда один раз
+ * обновляем страницу (см. __recoverAssets в index.html), а если не помогло — показываем ErrorBoundary.
+ *
+ * Обновляем, только пока открыт сам незагрузившийся экран: на нём ещё нечего терять. Если человек
+ * успел уйти (например, обратно к форме траты), страницу не трогаем.
  */
 export function lazyPage<T extends ComponentType<object>>(load: () => Promise<T>) {
-  return lazy(async () => {
+  return lazy(async (): Promise<{ default: ComponentType<object> }> => {
     try {
-      const component = await load();
-      sessionStorage.removeItem(RELOAD_KEY);
-      return { default: component };
+      return { default: await load() };
     } catch (error) {
-      // Без сети перезагрузка дала бы страницу ошибки браузера — пусть лучше сработает ErrorBoundary
-      if (navigator.onLine && !sessionStorage.getItem(RELOAD_KEY)) {
-        sessionStorage.setItem(RELOAD_KEY, '1');
-        window.location.reload();
-        return new Promise<never>(() => {}); // ждём перезагрузку
-      }
-      throw error;
+      return { default: recoverPage(error) };
     }
   });
+}
+
+function recoverPage(error: unknown) {
+  return function RecoverPage() {
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      let open = true;
+      void (window.__recoverAssets?.(() => open) ?? Promise.resolve(false)).then((reloading) => {
+        if (open && !reloading) setFailed(true);
+      });
+      return () => {
+        open = false;
+      };
+    }, []);
+    if (failed) throw error;
+    return null;
+  };
 }

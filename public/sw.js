@@ -10,8 +10,27 @@
 const CACHE = 'relocate-spend-__BUILD__';
 const PRECACHE = ['./', './index.html' /* __PRECACHE__ */];
 
+// Во время выкладки вместо файла сборки может прийти страница (HTML) — такой ответ нельзя ни отдавать, ни хранить
+const isAsset = (url) => new URL(url, self.location.href).pathname.includes('/assets/');
+const usable = (url, response) =>
+  response.ok && !(isAsset(url) && (response.headers.get('content-type') ?? '').includes('text/html'));
+
+async function precache(cache, url) {
+  let response = await fetch(url);
+  // Испорченная копия могла остаться в кеше браузера — берём файл заново, мимо него
+  if (!usable(url, response)) response = await fetch(url, { cache: 'reload' });
+  // Установка не удалась — работает прежний service worker, браузер попробует снова
+  if (!usable(url, response)) throw new Error(`precache: ${url} (${response.status})`);
+  await cache.put(url, response);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => Promise.all(PRECACHE.map((url) => precache(cache, url))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -34,8 +53,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html')),
@@ -47,9 +68,9 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(request).then(
       (cached) =>
-        cached ??
+        (cached && usable(request.url, cached) ? cached : undefined) ??
         fetch(request).then((response) => {
-          if (response.ok) {
+          if (usable(request.url, response)) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(request, copy));
           }
