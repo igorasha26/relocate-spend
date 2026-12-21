@@ -20,6 +20,8 @@ const KEYS = {
   session: 'relocate-spend:asession',
   queue: 'relocate-spend:aqueue',
   optOut: 'relocate-spend:analytics-off',
+  source: 'relocate-spend:asource',
+  firstExpense: 'relocate-spend:afirst-expense',
 };
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const MAX_QUEUE = 300;
@@ -191,6 +193,34 @@ async function flush(keepalive = false) {
   }
 }
 
+const UTM = ['source', 'medium', 'campaign', 'content'] as const;
+
+/**
+ * Откуда человек пришёл впервые: метки utm и сайт-источник. Один раз, при самом первом запуске на устройстве.
+ * В PostHog — свойства first_* через $set_once: следующие заходы их не меняют, а после входа
+ * они переходят к аккаунту вместе с анонимным лицом ($identify).
+ */
+function captureSource() {
+  if (!enabled() || storage.get(KEYS.source)) return;
+  const known = storage.get(KEYS.anonId) || storage.get(KEYS.userId);
+  storage.set(KEYS.source, '1');
+  if (known) return; // уже пользовался до появления этих свойств — первый источник неизвестен
+  const params = new URLSearchParams(location.search);
+  const first: Record<string, string> = {};
+  for (const name of UTM) {
+    const value = params.get(`utm_${name}`)?.trim();
+    if (value) first[`first_utm_${name}`] = value.slice(0, 100);
+  }
+  let referrer = '$direct';
+  try {
+    if (document.referrer) referrer = new URL(document.referrer).hostname; // только сайт, без адреса страницы
+  } catch {
+    /* непонятный адрес — считаем прямым заходом */
+  }
+  first.first_referrer = referrer;
+  enqueue('$set', { $set_once: first });
+}
+
 let started = false;
 
 export const analytics = {
@@ -203,6 +233,7 @@ export const analytics = {
     });
     window.addEventListener('pagehide', () => void flush(true));
     window.addEventListener('online', () => schedule(500));
+    captureSource();
     if (queue.length) schedule(2000);
   },
 
@@ -233,6 +264,14 @@ export const analytics = {
     storage.set(KEYS.userId, null);
     storage.set(KEYS.anonId, null);
     storage.set(KEYS.session, null);
+    storage.set(KEYS.firstExpense, null);
+  },
+
+  /** true — один раз на человека (до выхода из аккаунта): отметка «первый расход». */
+  claimFirstExpense(): boolean {
+    if (storage.get(KEYS.firstExpense)) return false;
+    storage.set(KEYS.firstExpense, '1');
+    return true;
   },
 
   isOptedOut: () => storage.get(KEYS.optOut) === '1',

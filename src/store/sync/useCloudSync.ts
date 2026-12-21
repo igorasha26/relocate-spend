@@ -67,6 +67,13 @@ const writeMeta = (meta: SyncMeta | null) => {
   }
 };
 
+/** Данные аккаунта уже загружались на это устройство (иначе пустой список трат ничего не значит). */
+export const hasSyncedOnce = (userId: string) => {
+  const { cursor, hashes } = readMeta(userId);
+  // у нового аккаунта забирать нечего (cursor пуст), но настройки уже отправлены — есть отпечатки
+  return cursor !== null || Object.keys(hashes).length > 0;
+};
+
 const persisted = ({ version, expenses, categories, settings, scans }: AppState): PersistedState => ({
   version,
   expenses,

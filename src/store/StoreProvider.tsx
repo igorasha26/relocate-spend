@@ -40,7 +40,9 @@ export function StoreProvider({ children, repository = localStorageRepository }:
     repository.save(snapshot).catch((error: unknown) => console.error('[store] save failed', error));
   }, [repository, status, version, expenses, categories, settings, scans]);
 
-  const actions = useMemo(() => ({ ...createActions(dispatch), reload: load }), [load]);
+  const expensesRef = useRef(expenses);
+  expensesRef.current = expenses;
+  const actions = useMemo(() => ({ ...createActions(dispatch, () => expensesRef.current), reload: load }), [load]);
   const sync = useCloudSync(state, dispatch);
 
   // Только в разработке: доступ к store из консоли и автотестов (в production-сборку не попадает)
