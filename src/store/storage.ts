@@ -180,6 +180,15 @@ function migrateLegacy(raw: unknown): PersistedState {
 
 /* ---------- localStorage ---------- */
 
+/**
+ * Язык при первом запуске: ?lang= из ссылки (например, с лендинга) → язык устройства → английский.
+ * Дальше язык хранится в настройках: ссылка с ?lang= его уже не меняет.
+ */
+function detectLanguage(): Language {
+  const known = (value: string | null | undefined) => LANGUAGES.find((l) => l === value?.toLowerCase());
+  return known(new URLSearchParams(location.search).get('lang')) ?? known(navigator.language?.split('-')[0]) ?? 'en';
+}
+
 function readJson(key: string): unknown {
   const text = localStorage.getItem(key);
   if (text === null) return undefined;
@@ -199,7 +208,8 @@ export const localStorageRepository: StateRepository = {
     if (current !== undefined) return sanitizeState(current);
     const legacy = readJson(LEGACY_KEY);
     if (legacy !== undefined) return migrateLegacy(legacy);
-    return createDefaultState();
+    const fresh = createDefaultState(); // первый запуск на этом устройстве
+    return { ...fresh, settings: { ...fresh.settings, language: detectLanguage() } };
   },
   async save(state) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
