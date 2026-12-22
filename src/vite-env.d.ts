@@ -31,4 +31,6 @@ declare const __BUILD_ID__: string;
 interface Window {
   /** Встроен в index.html: чинит кеш файлов сборки и один раз обновляет страницу. false — обновлять нельзя. */
   __recoverAssets?: (stillNeeded?: () => boolean) => Promise<boolean>;
+  /** Встроен в index.html: кнопка «Перезагрузить» — чинит кеш файлов сборки и обновляет страницу, без паузы. */
+  __reloadApp?: () => void;
 }
