@@ -55,14 +55,14 @@
    - **Confirm signup** → Subject: `Код подтверждения RelocateSpend: {{ .Token }}` → Body: всё содержимое [`supabase/email-templates/confirm-signup.html`](../supabase/email-templates/confirm-signup.html) → Save.
    - **Reset Password** → Subject: `Сброс пароля RelocateSpend: {{ .Token }}` → Body: [`supabase/email-templates/reset-password.html`](../supabase/email-templates/reset-password.html) → Save.
 
-   В письмах **код из 6 цифр**, а не ссылка: на iPhone ссылка открывается в Safari, а не в установленном приложении. Код человек вводит прямо в приложении.
+   В письмах **код из 8 цифр**, а не ссылка: на iPhone ссылка открывается в Safari, а не в установленном приложении. Код человек вводит прямо в приложении.
 
 ### 1.4. Вход по почте
 **Authentication → Sign In / Providers → Email**:
 - **Enable Email provider** — включено;
 - **Confirm email** — **включено** (после шага 1.3): без подтверждения почты нельзя войти, значит сброс пароля всегда дойдёт до владельца;
 - **Minimum password length** — `8`;
-- **Email OTP Length** — `6`, **Email OTP Expiration** — `3600` (1 час).
+- **Email OTP Length** — `8`, **Email OTP Expiration** — `900` (15 минут). Тот же срок указан в тексте писем (шаг 1.3): меняете срок — вставьте и новые шаблоны.
 
 **Authentication → URL Configuration → Site URL** — адрес сайта: в prod `https://relocate-spend.pages.dev`, в dev `https://dev.relocate-spend.pages.dev`. Адрес станет известен после шага 3.
 
@@ -73,17 +73,17 @@
 ### 1.6. Капча Cloudflare Turnstile (защита от ботов)
 Порядок важен: **сначала** ключ в приложении, **потом** включение в Supabase. Иначе вход перестанет работать.
 
-1. **Cloudflare → Turnstile → Add widget**:
-   - Widget name: `RelocateSpend`
-   - Hostnames: `app.relocatespend.app`, `relocate-spend.pages.dev`, `dev.relocate-spend.pages.dev`, `localhost`
+1. **Cloudflare → Turnstile → Add widget** — два отдельных виджета, чтобы ключи теста и основной версии не пересекались:
+   - `RelocateSpend TEST` — Hostnames: `dev.relocate-spend.pages.dev`, `localhost`
+   - `RelocateSpend` — Hostnames: `app.relocatespend.app`, `relocate-spend.pages.dev`
    - Widget Mode: **Managed**
    - → Create. Скопируйте **Site key** (публичный) и **Secret key** (секретный, никому не присылать).
 2. **Site key в приложение:**
-   - Cloudflare Pages → relocate-spend → Settings → Variables: `VITE_TURNSTILE_SITE_KEY` = Site key, в **Production и Preview**;
+   - Cloudflare Pages → relocate-spend → Settings → Variables: `VITE_TURNSTILE_SITE_KEY` = Site key: в **Preview** — от виджета TEST, в **Production** — от основного;
    - локально — та же строка в `.env.local`;
    - затем новый деплой (push или Retry deployment).
 3. Убедитесь, что на сайте всё работает (вход, регистрация).
-4. **Supabase → Authentication → Bot and Abuse Protection** (Attack Protection) → **Enable CAPTCHA protection** → Provider **Turnstile by Cloudflare** → Secret key → Save. В **обоих** проектах.
+4. **Supabase → Authentication → Bot and Abuse Protection** (Attack Protection) → **Enable CAPTCHA protection** → Provider **Turnstile by Cloudflare** → Secret key → Save. В проекте dev — ключ виджета TEST, в prod — основного. Сначала dev, prod — после проверки.
 
 Капча обычно невидима. Окошко «Я не робот» появляется только при подозрении на бота.
 
