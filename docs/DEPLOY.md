@@ -55,14 +55,14 @@
    - **Confirm signup** → Subject: `Код подтверждения RelocateSpend: {{ .Token }}` → Body: всё содержимое [`supabase/email-templates/confirm-signup.html`](../supabase/email-templates/confirm-signup.html) → Save.
    - **Reset Password** → Subject: `Сброс пароля RelocateSpend: {{ .Token }}` → Body: [`supabase/email-templates/reset-password.html`](../supabase/email-templates/reset-password.html) → Save.
 
-   В письмах **код из 8 цифр**, а не ссылка: на iPhone ссылка открывается в Safari, а не в установленном приложении. Код человек вводит прямо в приложении.
+   В письмах **код из 6 цифр**, а не ссылка: на iPhone ссылка открывается в Safari, а не в установленном приложении. Код человек вводит прямо в приложении.
 
 ### 1.4. Вход по почте
 **Authentication → Sign In / Providers → Email**:
 - **Enable Email provider** — включено;
 - **Confirm email** — **включено** (после шага 1.3): без подтверждения почты нельзя войти, значит сброс пароля всегда дойдёт до владельца;
 - **Minimum password length** — `8`;
-- **Email OTP Length** — `8`, **Email OTP Expiration** — `900` (15 минут). Тот же срок указан в тексте писем (шаг 1.3): меняете срок — вставьте и новые шаблоны.
+- **Email OTP Length** — `6`, **Email OTP Expiration** — `900` (15 минут). Тот же срок указан в тексте писем (шаг 1.3): меняете срок — вставьте и новые шаблоны.
 
 **Authentication → URL Configuration → Site URL** — адрес сайта: в prod `https://relocate-spend.pages.dev`, в dev `https://dev.relocate-spend.pages.dev`. Адрес станет известен после шага 3.
 
