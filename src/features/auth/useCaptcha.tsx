@@ -40,6 +40,8 @@ function loadTurnstile(): Promise<Turnstile> {
 }
 
 const WAIT_MS = 20_000;
+/** Когда на экране галочка «Я не робот», ждём дольше: человеку нужно её заметить и нажать. */
+const INTERACTIVE_WAIT_MS = 120_000;
 
 export interface Captcha {
   /** Блок для капчи — поставить в форму (обычно пустой и невидимый). */
@@ -58,6 +60,7 @@ export function useCaptcha(): Captcha {
   const widget = useRef<string | null>(null);
   const current = useRef<string | null>(null);
   const waiters = useRef<((token: string | null) => void)[]>([]);
+  const interactive = useRef(false);
 
   const settle = (token: string | null) => {
     current.current = token;
@@ -71,6 +74,7 @@ export function useCaptcha(): Captcha {
     if (!siteKey || !el) return;
     let cancelled = false;
     current.current = null;
+    interactive.current = false;
     loadTurnstile()
       .then((ts) => {
         if (cancelled) return;
@@ -82,6 +86,12 @@ export function useCaptcha(): Captcha {
           callback: (token: string) => settle(token),
           'expired-callback': () => settle(null),
           'error-callback': () => settle(null),
+          'before-interactive-callback': () => {
+            interactive.current = true;
+          },
+          'after-interactive-callback': () => {
+            interactive.current = false;
+          },
         });
       })
       .catch(() => {
@@ -98,7 +108,11 @@ export function useCaptcha(): Captcha {
     if (!siteKey) return undefined;
     if (current.current) return current.current;
     return new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new ApiError(0, 'captcha_timeout', 'captcha timeout')), WAIT_MS);
+      const fail = () => reject(new ApiError(0, 'captcha_timeout', 'captcha timeout'));
+      let timer = setTimeout(() => {
+        if (interactive.current) timer = setTimeout(fail, INTERACTIVE_WAIT_MS - WAIT_MS);
+        else fail();
+      }, WAIT_MS);
       waiters.current.push((t) => {
         clearTimeout(timer);
         if (t) resolve(t);
@@ -108,6 +122,7 @@ export function useCaptcha(): Captcha {
 
   const reset = useCallback(() => {
     current.current = null;
+    interactive.current = false;
     if (widget.current) window.turnstile?.reset(widget.current);
   }, []);
 
