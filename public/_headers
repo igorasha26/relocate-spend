@@ -1,4 +1,9 @@
 # Cloudflare Pages: заголовки ответов.
+# Приложение нельзя показать внутри чужой страницы (#SEC-5). Здесь только запрет встраивания, не полный CSP.
+# Cache-Control в это правило не добавлять: оно действует и на ответ «файла нет» (см. ниже).
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
 # sw.js и version.json не кешируются браузером — иначе обновления доходили бы с опозданием.
 /sw.js
   Cache-Control: no-cache
