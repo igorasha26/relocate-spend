@@ -59,6 +59,14 @@
             });
         };
 
+        // Кнопка «Перезагрузить»: человек просит сам, поэтому без паузы — почистить кеш и обновить
+        var reloading = false;
+        window.__reloadApp = function () {
+          if (reloading) return;
+          reloading = true;
+          Promise.race([heal(), wait(8000)]).then(function () { location.reload(); });
+        };
+
         // Приложение не запустилось: не загрузился главный скрипт или стили
         var busy = false;
         addEventListener('error', function (event) {
@@ -73,7 +81,7 @@
               '<div role="alert" style="padding:30vh 32px 0;text-align:center;font-family:system-ui,sans-serif">' +
               '<h1 style="font-size:24px">Не удалось загрузить приложение</h1>' +
               '<p>Could not load the app. Ваши данные сохранены на устройстве.</p>' +
-              '<button type="button" onclick="location.reload()" style="margin-top:16px;padding:14px 28px;font-size:16px">Перезагрузить</button></div>';
+              '<button type="button" onclick="this.disabled=true;__reloadApp()" style="margin-top:16px;padding:14px 28px;font-size:16px">Перезагрузить</button></div>';
           });
         }, true);
       })();
