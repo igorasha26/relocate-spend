@@ -29,11 +29,14 @@ function loadTurnstile(): Promise<Turnstile> {
     const script = document.createElement('script');
     script.src = SCRIPT;
     script.async = true;
-    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile')));
-    script.onerror = () => {
+    // Неудачу не запоминаем: следующий вызов загрузит скрипт заново
+    const fail = () => {
       loading = null;
+      script.remove();
       reject(new Error('turnstile'));
     };
+    script.onload = () => (window.turnstile ? resolve(window.turnstile) : fail());
+    script.onerror = fail;
     document.head.appendChild(script);
   });
   return loading;
@@ -61,6 +64,8 @@ export function useCaptcha(): Captcha {
   const current = useRef<string | null>(null);
   const waiters = useRef<((token: string | null) => void)[]>([]);
   const interactive = useRef(false);
+  /** Виджет сообщил об ошибке и ещё не восстановился. */
+  const broken = useRef(false);
 
   const settle = (token: string | null) => {
     current.current = token;
@@ -70,23 +75,39 @@ export function useCaptcha(): Captcha {
     }
   };
 
-  useEffect(() => {
+  // Номер показа: загрузка, начатая для прежнего блока или языка, виджет уже не рисует
+  const generation = useRef(0);
+
+  /** Показать виджет, если его нет или он сломался (в том числе заново после неудачной загрузки скрипта). */
+  const mount = useCallback(() => {
     if (!siteKey || !el) return;
-    let cancelled = false;
-    current.current = null;
+    if (widget.current) {
+      if (!broken.current) return;
+      window.turnstile?.remove(widget.current);
+      widget.current = null;
+    }
+    broken.current = false;
     interactive.current = false;
+    const started = generation.current;
     loadTurnstile()
       .then((ts) => {
-        if (cancelled) return;
+        if (started !== generation.current || widget.current) return;
         widget.current = ts.render(el, {
           sitekey: siteKey,
           appearance: 'interaction-only',
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-          language: language === 'sr' ? 'sr' : language,
-          callback: (token: string) => settle(token),
+          language,
+          callback: (token: string) => {
+            broken.current = false;
+            settle(token);
+          },
           'expired-callback': () => settle(null),
-          'error-callback': () => settle(null),
+          'error-callback': () => {
+            broken.current = true;
+            settle(null);
+          },
           'before-interactive-callback': () => {
+            broken.current = false;
             interactive.current = true;
           },
           'after-interactive-callback': () => {
@@ -95,18 +116,25 @@ export function useCaptcha(): Captcha {
         });
       })
       .catch(() => {
-        /* скрипт не загрузился — запрос уйдёт без токена, Supabase вернёт понятную ошибку */
+        /* скрипт не загрузился: token() завершится ошибкой по времени, следующая попытка загрузит его снова */
       });
+  }, [siteKey, language, el]);
+
+  useEffect(() => {
+    current.current = null;
+    broken.current = false;
+    mount();
     return () => {
-      cancelled = true;
+      generation.current += 1;
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = null;
     };
-  }, [siteKey, language, el]);
+  }, [mount]);
 
   const token = useCallback(async () => {
     if (!siteKey) return undefined;
     if (current.current) return current.current;
+    mount();
     return new Promise<string>((resolve, reject) => {
       const fail = () => reject(new ApiError(0, 'captcha_timeout', 'captcha timeout'));
       let timer = setTimeout(() => {
@@ -118,7 +146,7 @@ export function useCaptcha(): Captcha {
         if (t) resolve(t);
       });
     });
-  }, [siteKey]);
+  }, [siteKey, mount]);
 
   const reset = useCallback(() => {
     current.current = null;
